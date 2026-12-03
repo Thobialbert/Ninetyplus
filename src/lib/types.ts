@@ -1,0 +1,101 @@
+export type LeagueId = "pl" | "ll" | "sa" | "bl" | "np";
+export type Confidence = "High" | "Medium" | "Low";
+export type Probs = [home: number, draw: number, away: number];
+
+export interface League {
+  id: LeagueId;
+  name: string;
+  country: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  code: string;
+  /** badge background colour */
+  bg: string;
+  /** badge text colour */
+  fg: string;
+}
+
+export interface Fixture {
+  id: string;
+  league: LeagueId;
+  home: string;
+  away: string;
+  /** ISO timestamp, UTC */
+  kickoff: string;
+  xgHome: number;
+  xgAway: number;
+  odds: { home: number; draw: number; away: number; over25: number; btts: number };
+  confidence: Confidence;
+  /** last five results, oldest first, e.g. "WWDLW" */
+  formHome: string;
+  formAway: string;
+  reasoning: string;
+}
+
+export interface Market {
+  key: "home" | "draw" | "away" | "over25" | "btts";
+  label: string;
+  p: number;
+  odds: number;
+  implied: number;
+  edge: number;
+  isValue: boolean;
+}
+
+export interface Prediction {
+  fixture: Fixture;
+  matrix: number[][];
+  probs: Probs;
+  over25: number;
+  btts: number;
+  markets: Market[];
+  pick: Market;
+  value: Market[];
+  topScores: { home: number; away: number; p: number }[];
+}
+
+export type MatchStatus = "NS" | "LIVE" | "HT" | "FT";
+
+export interface LiveMatch {
+  id: string;
+  league: LeagueId;
+  home: string;
+  away: string;
+  kickoff: string;
+  status: MatchStatus;
+  minute?: number;
+  goalsHome: number;
+  goalsAway: number;
+  xgHome: number;
+  xgAway: number;
+  events: { minute: number; side: "home" | "away" }[];
+  /** links to a full prediction page when we have one */
+  fixtureId?: string;
+}
+
+export type ArticleCategory = "Preview" | "Analysis" | "Results" | "Guide";
+
+export interface Article {
+  slug: string;
+  category: ArticleCategory;
+  league?: LeagueId;
+  home?: string;
+  away?: string;
+  publishedAt: string;
+  title: string;
+  summary: string;
+  body: string[];
+  /** big number shown on the article artwork */
+  figure: string;
+  fixtureId?: string;
+}
+
+export interface WeekRecord {
+  week: string;
+  picks: number;
+  won: number;
+  profit: number;
+}
