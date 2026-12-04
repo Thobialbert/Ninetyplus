@@ -21,13 +21,14 @@ export interface Team {
 export interface Fixture {
   id: string;
   league: LeagueId;
-  home: string;
-  away: string;
+  home: Team;
+  away: Team;
   /** ISO timestamp, UTC */
   kickoff: string;
   xgHome: number;
   xgAway: number;
-  odds: { home: number; draw: number; away: number; over25: number; btts: number };
+  /** bookmaker prices; missing when no bookmaker has priced the game yet */
+  odds?: Partial<{ home: number; draw: number; away: number; over25: number; btts: number }>;
   confidence: Confidence;
   /** last five results, oldest first, e.g. "WWDLW" */
   formHome: string;
@@ -39,9 +40,9 @@ export interface Market {
   key: "home" | "draw" | "away" | "over25" | "btts";
   label: string;
   p: number;
-  odds: number;
-  implied: number;
-  edge: number;
+  odds: number | null;
+  implied: number | null;
+  edge: number | null;
   isValue: boolean;
 }
 
@@ -57,13 +58,13 @@ export interface Prediction {
   topScores: { home: number; away: number; p: number }[];
 }
 
-export type MatchStatus = "NS" | "LIVE" | "HT" | "FT";
+export type MatchStatus = "NS" | "LIVE" | "HT" | "FT" | "PST";
 
 export interface LiveMatch {
   id: string;
   league: LeagueId;
-  home: string;
-  away: string;
+  home: Team;
+  away: Team;
   kickoff: string;
   status: MatchStatus;
   minute?: number;
@@ -82,8 +83,8 @@ export interface Article {
   slug: string;
   category: ArticleCategory;
   league?: LeagueId;
-  home?: string;
-  away?: string;
+  home?: Team;
+  away?: Team;
   publishedAt: string;
   title: string;
   summary: string;
@@ -99,3 +100,5 @@ export interface WeekRecord {
   won: number;
   profit: number;
 }
+
+export type DataSource = "live" | "sample";

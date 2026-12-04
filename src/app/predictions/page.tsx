@@ -4,6 +4,8 @@ import { getPredictions } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Predictions", description: "Model probabilities for every upcoming match: result, goals and both teams to score." };
 
+export const revalidate = 600;
+
 export default async function PredictionsPage() {
   const preds = await getPredictions();
   return (

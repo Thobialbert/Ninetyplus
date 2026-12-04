@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getValueBets, leagues, teams } from "@/lib/data";
+import { getValueBets, leagues } from "@/lib/data";
 import { edgePts, odds2, pct, whenLabel } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Value bets", description: "Selections where our model's probability beats the bookmaker's implied probability." };
+
+export const revalidate = 600;
 
 export default async function ValueBetsPage() {
   const values = await getValueBets();
@@ -19,14 +21,15 @@ export default async function ValueBetsPage() {
           <tbody>
             {values.map(({ prediction: p, market: v }) => (
               <tr key={p.fixture.id + v.key}>
-                <td><Link href={`/match/${p.fixture.id}`}>{teams[p.fixture.home].name} v {teams[p.fixture.away].name}<small>{leagues[p.fixture.league].name}, {whenLabel(p.fixture.kickoff)}</small></Link></td>
+                <td><Link href={`/match/${p.fixture.id}`}>{p.fixture.home.name} v {p.fixture.away.name}<small>{leagues[p.fixture.league].name}, {whenLabel(p.fixture.kickoff)}</small></Link></td>
                 <td>{v.label}</td>
                 <td className="r num">{pct(v.p)}</td>
-                <td className="r num">{odds2(v.odds)}</td>
-                <td className="r num">{pct(v.implied)}</td>
-                <td className="r num pos">{edgePts(v.edge)}</td>
+                <td className="r num">{odds2(v.odds ?? 0)}</td>
+                <td className="r num">{pct(v.implied ?? 0)}</td>
+                <td className="r num pos">{edgePts(v.edge ?? 0)}</td>
               </tr>
             ))}
+            {values.length === 0 && <tr><td colSpan={6} className="muted" style={{ textAlign: "center", padding: 28 }}>No value bets right now. We only flag a selection when the model clearly disagrees with the price.</td></tr>}
           </tbody>
         </table>
       </div>

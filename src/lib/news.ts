@@ -1,14 +1,40 @@
-import type { Article, LiveMatch, Prediction, WeekRecord, Market } from "@/lib/types";
-import { edgePts, odds2, pct } from "@/lib/format";
+import type { Article, LiveMatch, Market, Prediction, WeekRecord } from "@/lib/types";
+import { dayKey, edgePts, odds2, pct } from "@/lib/format";
 import { prePick, resultIdx } from "@/lib/live";
-import { teams } from "@/mocks/teams";
+import { leagues } from "@/config/leagues";
 
-const nm = (id: string) => teams[id].name;
 const hoursBefore = (now: string, h: number) => new Date(new Date(now).getTime() - h * 3600000).toISOString();
+const slugify = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+const LEAGUE_ORDER = ["pl", "ll", "sa", "bl", "np"];
+
+function preview(p: Prediction, now: string, hoursAgo: number): Article {
+  const f = p.fixture, h = f.home.name, a = f.away.name;
+  const fav = p.probs[0] >= p.probs[2] ? 0 : 2;
+  const v = p.value[0];
+  const mk = (k: Market["key"]) => p.markets.find((m) => m.key === k)!;
+  const lead = mk(fav === 0 ? "home" : "away");
+  const close = Math.abs(p.probs[0] - p.probs[2]) < 0.1;
+  return {
+    slug: `${slugify(h)}-v-${slugify(a)}-preview-${f.id}`, category: "Preview", league: f.league, home: f.home, away: f.away, fixtureId: f.id,
+    publishedAt: hoursBefore(now, hoursAgo), figure: pct(p.probs[fav]),
+    title: close ? `${h} v ${a}: the model sees a close game` : `${h} v ${a}: why the model favours ${fav === 0 ? h : a}`,
+    summary: `Our goals model gives ${fav === 0 ? h : a} a ${pct(p.probs[fav])} chance, with the draw at ${pct(p.probs[1])}.`,
+    body: [
+      `Our model rates ${h} at ${pct(p.probs[0])}, the draw at ${pct(p.probs[1])} and ${a} at ${pct(p.probs[2])} in this ${leagues[f.league].name} fixture.`,
+      `The most likely single score is ${p.topScores[0].home}–${p.topScores[0].away}. Over 2.5 goals comes up in ${pct(p.over25)} of outcomes and both teams score in ${pct(p.btts)}. Expected goals: ${f.xgHome.toFixed(2)} for ${h}, ${f.xgAway.toFixed(2)} for ${a}.`,
+      f.reasoning,
+      v && v.odds !== null && v.implied !== null
+        ? `The bookmakers price ${v.label.toLowerCase()} at ${odds2(v.odds)}, which implies ${pct(v.implied)}. Our model says ${pct(v.p)}, so it shows as a value pick (${edgePts(v.edge ?? 0)}).`
+        : lead.odds !== null && lead.implied !== null
+          ? `At ${odds2(lead.odds)} the bookmakers imply ${pct(lead.implied)} for ${lead.label.toLowerCase()}, close to our number, so there is no value tag on the result.`
+          : "Bookmaker prices for this game aren't available yet, so we can't compare the model with the market.",
+    ],
+  };
+}
 
 /**
- * SAMPLE articles generated from model data. In production these become
- * drafts in the `articles` table that a human edits before publishing.
+ * Articles generated from model data. In production these become drafts
+ * in the `articles` table that a human edits before publishing.
  */
 export function buildArticles(
   preds: Prediction[],
@@ -17,88 +43,55 @@ export function buildArticles(
   weeks: WeekRecord[],
   now: string,
 ): Article[] {
-  const P = (id: string) => preds.find((p) => p.fixture.id === id)!;
-  const a1 = P("ars-liv"), a2 = P("int-nap"), a3 = P("bay-b04"), a4 = P("rma-sev");
-  const finished = live.filter((m) => m.status === "FT");
-  const correct = finished.filter((m) => resultIdx(m) === prePick(m).idx);
-  const np = preds.filter((p) => p.fixture.league === "np");
-  const npHome = np.reduce((s, p) => s + p.probs[0], 0) / np.length;
-  const hit = weeks.reduce((s, w) => s + w.won, 0) / weeks.reduce((s, w) => s + w.picks, 0);
-  const napoliValue = a2.markets[2].isValue;
+  const out: Article[] = [];
+  const featured = [...preds]
+    .sort((a, b) => LEAGUE_ORDER.indexOf(a.fixture.league) - LEAGUE_ORDER.indexOf(b.fixture.league) || b.value.length - a.value.length)
+    .slice(0, 4);
+  featured.forEach((p, i) => out.push(preview(p, now, 1 + i * 2)));
 
-  return [
-    { slug: "arsenal-v-liverpool-preview", category: "Preview", league: "pl", home: "ars", away: "liv", fixtureId: "ars-liv",
-      publishedAt: hoursBefore(now, 1), figure: pct(a1.probs[0]),
-      title: "Arsenal v Liverpool: why the model leans towards the hosts",
-      summary: `Our goals model gives Arsenal a ${pct(a1.probs[0])} chance on Saturday, a little higher than the bookmakers.`,
+  if (values.length) {
+    out.push({
+      slug: "value-picks", category: "Analysis", publishedAt: hoursBefore(now, 3), figure: String(values.length),
+      title: "Value picks: the prices our model disagrees with",
+      summary: `${values.length} selection${values.length === 1 ? "" : "s"} where our probability beats the bookmaker's by 5 points or more.`,
       body: [
-        `Saturday's late kick-off at the Emirates is the biggest game of the weekend, and our model sees it as close. Arsenal win in ${pct(a1.probs[0])} of simulations, Liverpool in ${pct(a1.probs[2])}, with the draw at ${pct(a1.probs[1])}.`,
-        `The most likely single score is ${a1.topScores[0].home}–${a1.topScores[0].away}, and both teams score in ${pct(a1.btts)} of outcomes. Expected goals sit at ${a1.fixture.xgHome.toFixed(2)} for Arsenal and ${a1.fixture.xgAway.toFixed(2)} for Liverpool.`,
-        `At odds of ${odds2(a1.markets[0].odds)}, the bookmakers imply only ${pct(a1.markets[0].implied)} for an Arsenal win. That gap is why the home win shows as a value pick.`,
-      ] },
-    { slug: "weekend-value", category: "Analysis", publishedAt: hoursBefore(now, 3), figure: String(values.length),
-      title: "Weekend value: the prices our model disagrees with",
-      summary: `${values.length} selections this weekend where our probability beats the bookmaker's by 5 points or more.`,
-      body: [
-        `Each week we compare our probabilities with the bookmakers' prices after removing their margin. This weekend, ${values.length} selections clear our 5-point threshold.`,
+        `Each day we compare our probabilities with bookmaker prices after removing their margin. Right now, ${values.length} selection${values.length === 1 ? " clears" : "s clear"} our 5-point threshold.`,
         ...values.map(({ prediction: p, market: v }) =>
-          `${nm(p.fixture.home)} v ${nm(p.fixture.away)}: ${v.label}. Our model says ${pct(v.p)}; odds of ${odds2(v.odds)} imply ${pct(v.implied)}, an edge of ${edgePts(v.edge)}.`),
+          `${p.fixture.home.name} v ${p.fixture.away.name}: ${v.label}. Our model says ${pct(v.p)}; odds of ${odds2(v.odds ?? 0)} imply ${pct(v.implied ?? 0)}, an edge of ${edgePts(v.edge ?? 0)}.`),
         "Value means the price looks generous over many bets. It does not mean the outcome is likely, and any single bet can lose.",
-      ] },
-    { slug: "wednesday-results", category: "Results", publishedAt: hoursBefore(now, 14), figure: `${correct.length}/${finished.length}`,
-      title: "Wednesday's results: what the model got right and wrong",
-      summary: `The model called ${correct.length} of ${finished.length} results correctly in last night's games.`,
+      ],
+    });
+  }
+
+  const yesterday = dayKey(new Date(new Date(now).getTime() - 86400000).toISOString());
+  const finished = live.filter((m) => m.status === "FT" && dayKey(m.kickoff) === yesterday);
+  if (finished.length) {
+    const correct = finished.filter((m) => resultIdx(m) === prePick(m).idx);
+    out.push({
+      slug: `results-${yesterday}`, category: "Results", publishedAt: hoursBefore(now, 10), figure: `${correct.length}/${finished.length}`,
+      title: "Yesterday's results: what the model got right and wrong",
+      summary: `The model called ${correct.length} of ${finished.length} results correctly.`,
       body: [
-        `Wednesday's games are settled and logged in our public record. The model's main pick was correct in ${correct.length} of ${finished.length} matches.`,
+        `Yesterday's games are in. Using each team's current ratings, the model's pick would have been right in ${correct.length} of ${finished.length}.`,
         ...finished.map((m) => {
           const pk = prePick(m);
-          return `${nm(m.home)} ${m.goalsHome}–${m.goalsAway} ${nm(m.away)}. We said ${pk.label} at ${pct(pk.probs[pk.idx])}. ${resultIdx(m) === pk.idx ? "Correct." : "Missed."}`;
+          return `${m.home.name} ${m.goalsHome}–${m.goalsAway} ${m.away.name}. We said ${pk.label} at ${pct(pk.probs[pk.idx])}. ${resultIdx(m) === pk.idx ? "Correct." : "Missed."}`;
         }),
         "Misses are part of any honest model. Over hundreds of games, what matters is whether our percentages come true at the right rate.",
-      ] },
-    { slug: "inter-v-napoli-preview", category: "Preview", league: "sa", home: "int", away: "nap", fixtureId: "int-nap",
-      publishedAt: hoursBefore(now, 4), figure: `${a2.topScores[0].home}–${a2.topScores[0].away}`,
-      title: "Inter v Napoli shapes up as the tightest game of the weekend",
-      summary: `Under 2.5 goals lands in ${pct(1 - a2.over25)} of our simulations for Sunday night's meeting.`,
-      body: [
-        `Two of Serie A's strongest defences meet on Sunday evening. Our model rates Inter at ${pct(a2.probs[0])}, the draw at ${pct(a2.probs[1])} and Napoli at ${pct(a2.probs[2])}.`,
-        `Low scores dominate: ${a2.topScores.slice(0, 3).map((s) => `${s.home}–${s.away}`).join(", ")} are the three most likely results, and under 2.5 goals comes up ${pct(1 - a2.over25)} of the time.`,
-        napoliValue
-          ? `Napoli at ${odds2(a2.markets[2].odds)} are priced longer than the model expects, so the away win shows as value.`
-          : `The bookmakers' prices are close to the model's on all three outcomes, so there is no value tag on the result.`,
-      ] },
-    { slug: "bayern-v-leverkusen-preview", category: "Preview", league: "bl", home: "bay", away: "b04", fixtureId: "bay-b04",
-      publishedAt: hoursBefore(now, 5), figure: pct(a3.over25),
-      title: "Bayern v Leverkusen: why goals look likely in Munich",
-      summary: `Over 2.5 goals comes up in ${pct(a3.over25)} of simulations for Saturday's top-of-the-table game.`,
-      body: [
-        `Bayern's attack gives them ${a3.fixture.xgHome.toFixed(2)} expected goals on Saturday, while Leverkusen bring ${a3.fixture.xgAway.toFixed(2)} of their own.`,
-        `That adds up to over 2.5 goals in ${pct(a3.over25)} of outcomes and both teams scoring in ${pct(a3.btts)}. Bayern remain favourites at ${pct(a3.probs[0])}.`,
-        `Leverkusen are priced at ${odds2(a3.markets[2].odds)}, implying ${pct(a3.markets[2].implied)}. Our model is a touch higher at ${pct(a3.probs[2])}, but that is below our 25% minimum for a value tag.`,
-      ] },
-    { slug: "npfl-home-advantage", category: "Analysis", league: "np", home: "eny", away: "riv", publishedAt: hoursBefore(now, 7), figure: pct(npHome),
-      title: "NPFL: why home advantage carries so much weight in our model",
-      summary: `Home sides in this NPFL round average a ${pct(npHome)} win chance in our model.`,
-      body: [
-        `Home advantage is one of the strongest effects our model measures, and it is especially large in the NPFL. Across this round's fixtures, home sides average a ${pct(npHome)} chance of winning.`,
-        "Travel distances, pitch conditions and crowd support all play a part. The model doesn't need to know why. It learns the size of the effect from past results.",
-        "We have less historical data for Nigerian football, so these predictions carry a Low confidence label until the record grows.",
-      ] },
-    { slug: "real-madrid-v-sevilla-preview", category: "Preview", league: "ll", home: "rma", away: "sev", fixtureId: "rma-sev",
-      publishedAt: hoursBefore(now, 9), figure: pct(a4.probs[0]),
-      title: "Real Madrid v Sevilla: the weekend's strongest pick",
-      summary: `Madrid win ${pct(a4.probs[0])} of simulations, the highest home-win chance on our weekend card.`,
-      body: [
-        `No team on this weekend's card is a bigger favourite than Real Madrid. The model gives them a ${pct(a4.probs[0])} chance against Sevilla on Saturday night.`,
-        `Strong favourites rarely offer value on the match result, and at ${odds2(a4.markets[0].odds)} this price is fair. The more interesting market is both teams to score, where the model sees ${pct(a4.btts)} against an implied ${pct(a4.markets[4].implied)}.`,
-      ] },
-    { slug: "how-we-keep-score", category: "Guide", publishedAt: hoursBefore(now, 26), figure: pct(hit),
-      title: "How we keep score: inside our public track record",
-      summary: "Every main pick is logged before kick-off and settled after the final whistle. Here's how it works.",
-      body: [
-        "Every prediction we publish is stored with a timestamp before kick-off. We never edit it after the game starts.",
-        "When the match ends, the result is settled automatically and added to our track record. That record shows hit rate, profit at level £1 stakes and calibration, so you can check whether our percentages come true.",
-        "Losing weeks stay on the record. A model you can't check isn't worth following.",
-      ] },
-  ];
+      ],
+    });
+  }
+
+  const hit = weeks.reduce((s, w) => s + w.won, 0) / weeks.reduce((s, w) => s + w.picks, 0);
+  out.push({
+    slug: "how-we-keep-score", category: "Guide", publishedAt: hoursBefore(now, 26), figure: pct(hit),
+    title: "How we keep score: inside our public track record",
+    summary: "Every main pick is logged before kick-off and settled after the final whistle. Here's how it works.",
+    body: [
+      "Every prediction we publish is stored with a timestamp before kick-off. We never edit it after the game starts.",
+      "When the match ends, the result is settled automatically and added to our track record. That record shows hit rate, profit at level £1 stakes and calibration, so you can check whether our percentages come true.",
+      "Losing weeks stay on the record. A model you can't check isn't worth following.",
+    ],
+  });
+  return out.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
 }

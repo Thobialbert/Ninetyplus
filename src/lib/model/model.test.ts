@@ -3,7 +3,7 @@ import { bttsProb, outcomeProbs, overProb, poissonPmf, scoreMatrix } from "./poi
 import { expectedValue, impliedSingle, isValue, removeMargin } from "./value";
 import { inPlayProbs } from "./inplay";
 import { predict } from "./predict";
-import { teams } from "@/mocks/teams";
+import { confidenceFor, expectedGoals, leagueAverages, type TeamRecord } from "./ratings";
 import { fixtures } from "@/mocks/fixtures";
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -67,11 +67,53 @@ describe("in-play", () => {
 describe("predict", () => {
   it("produces consistent markets for every sample fixture", () => {
     for (const f of fixtures) {
-      const p = predict(f, teams);
+      const p = predict(f);
       expect(sum(p.probs)).toBeCloseTo(1, 10);
       expect(p.markets).toHaveLength(5);
       expect(p.pick.p).toBe(Math.max(...p.probs));
       p.value.forEach((v) => expect(v.isValue).toBe(true));
     }
+  });
+});
+
+describe("predict without odds", () => {
+  it("still gives probabilities but no value", () => {
+    const p = predict({ ...fixtures[0], odds: undefined });
+    expect(sum(p.probs)).toBeCloseTo(1, 10);
+    expect(p.value).toHaveLength(0);
+    p.markets.forEach((m) => expect(m.implied).toBeNull());
+  });
+});
+
+describe("ratings", () => {
+  const rec = (hf: number, ha: number, af: number, aa: number, n = 6): TeamRecord =>
+    ({ homePlayed: n, homeFor: hf, homeAgainst: ha, awayPlayed: n, awayFor: af, awayAgainst: aa });
+  it("average teams get league-average expected goals", () => {
+    const avg = { home: 1.5, away: 1.2 };
+    const t = rec(9, 7.2, 7.2, 9);
+    const xg = expectedGoals(t, t, avg);
+    expect(xg.xgHome).toBeCloseTo(1.5, 6);
+    expect(xg.xgAway).toBeCloseTo(1.2, 6);
+  });
+  it("a stronger attack raises expected goals", () => {
+    const avg = { home: 1.5, away: 1.2 };
+    const base = rec(9, 7.2, 7.2, 9);
+    expect(expectedGoals(rec(15, 7.2, 7.2, 9), base, avg).xgHome).toBeGreaterThan(expectedGoals(base, base, avg).xgHome);
+  });
+  it("falls back to typical averages early in a season", () => {
+    expect(leagueAverages([rec(1, 0, 0, 1, 1)])).toEqual({ home: 1.5, away: 1.2 });
+  });
+  it("confidence grows with games played", () => {
+    expect(confidenceFor(rec(0, 0, 0, 0, 1), rec(0, 0, 0, 0, 1))).toBe("Low");
+    expect(confidenceFor(rec(0, 0, 0, 0, 6), rec(0, 0, 0, 0, 6))).toBe("High");
+  });
+});
+
+import { seasonFor } from "@/config/leagues";
+describe("seasons", () => {
+  it("matches API-Football season labels", () => {
+    expect(seasonFor("pl", new Date("2026-12-04"))).toBe(2026);
+    expect(seasonFor("pl", new Date("2027-03-01"))).toBe(2026);
+    expect(seasonFor("np", new Date("2026-12-04"))).toBe(2027);
   });
 });

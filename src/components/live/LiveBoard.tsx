@@ -5,16 +5,16 @@ import { useTicking } from "./useTicking";
 import { LiveRow } from "./LiveParts";
 import { isLive } from "@/lib/live";
 import { dayKey, dayLabel } from "@/lib/format";
-import { leagues } from "@/mocks/teams";
+import { leagues } from "@/config/leagues";
 
-const ORDER = ["LIVE", "HT", "NS", "FT"];
+const ORDER = ["LIVE", "HT", "NS", "FT", "PST"];
 
 export function LiveBoard({ initial, now }: { initial: LiveMatch[]; now: string }) {
   const matches = useTicking(initial);
   const today = dayKey(now);
   const yesterday = dayKey(new Date(new Date(now).getTime() - 86400000).toISOString());
   const days = [...new Set(initial.map((m) => dayKey(m.kickoff)))].sort();
-  const [day, setDay] = useState(today);
+  const [day, setDay] = useState(days.includes(today) ? today : days[0] ?? today);
   const [liveOnly, setLiveOnly] = useState(false);
   const liveCount = matches.filter(isLive).length;
 
@@ -39,7 +39,7 @@ export function LiveBoard({ initial, now }: { initial: LiveMatch[]; now: string 
         </label>
       </div>
       {list.length === 0 ? (
-        <div className="empty panel">No live games on this day. Switch off &quot;Live games only&quot; to see every match.</div>
+        <div className="empty panel">{liveOnly ? <>No live games right now. Switch off &quot;Live games only&quot; to see every match.</> : "No matches in our leagues on this day."}</div>
       ) : (
         byLeague.map((l) => (
           <div key={l.id} className="panel lg-box">

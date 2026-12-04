@@ -5,11 +5,13 @@ import { Badge } from "@/components/Badge";
 import { ProbabilityBar } from "@/components/ProbabilityBar";
 import { ScoreHeatmap } from "@/components/ScoreHeatmap";
 import { FormStrip } from "@/components/FormStrip";
-import { getPrediction, getPredictions, leagues, teams } from "@/lib/data";
+import { getPrediction, getPredictions, leagues } from "@/lib/data";
 import { MODEL_VERSION } from "@/lib/model";
 import { edgePts, odds2, pct, whenLabel } from "@/lib/format";
 
 type Props = { params: Promise<{ id: string }> };
+
+export const revalidate = 600;
 
 export async function generateStaticParams() {
   return (await getPredictions()).map((p) => ({ id: p.fixture.id }));
@@ -18,7 +20,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = await getPrediction((await params).id);
   if (!p) return {};
-  const h = teams[p.fixture.home].name, a = teams[p.fixture.away].name;
+  const h = p.fixture.home.name, a = p.fixture.away.name;
   return {
     title: `${h} v ${a} prediction`,
     description: `${h} ${pct(p.probs[0])}, draw ${pct(p.probs[1])}, ${a} ${pct(p.probs[2])}. Model odds, value and most likely scores.`,
@@ -29,7 +31,7 @@ export default async function MatchPage({ params }: Props) {
   const p = await getPrediction((await params).id);
   if (!p) notFound();
   const f = p.fixture;
-  const h = teams[f.home].name, a = teams[f.away].name;
+  const h = f.home.name, a = f.away.name;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -66,13 +68,14 @@ export default async function MatchPage({ params }: Props) {
                   <tr key={m.key} className={m.isValue ? "val" : ""}>
                     <td>{m.label}{m.isValue && <> <span className="tag v">Value</span></>}</td>
                     <td className="r num">{pct(m.p)}</td>
-                    <td className="r num">{odds2(m.odds)}</td>
-                    <td className="r num">{pct(m.implied)}</td>
-                    <td className={`r num ${m.isValue ? "pos" : "neg"}`}>{edgePts(m.edge)}</td>
+                    <td className="r num">{m.odds === null ? "–" : odds2(m.odds)}</td>
+                    <td className="r num">{m.implied === null ? "–" : pct(m.implied)}</td>
+                    <td className={`r num ${m.isValue ? "pos" : "neg"}`}>{m.edge === null ? "–" : edgePts(m.edge)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {p.markets.every((m) => m.odds === null) && <p className="muted" style={{ fontSize: 14, margin: "12px 0 0" }}>Bookmaker prices aren&apos;t available for this game yet.</p>}
           </div>
           <div className="panel">
             <h3>Why the model sees it this way</h3>
@@ -97,8 +100,8 @@ export default async function MatchPage({ params }: Props) {
           <div className="panel">
             <h3>Recent form</h3>
             <p className="muted" style={{ margin: "-8px 0 6px", fontSize: 14 }}>Last five, most recent on the right</p>
-            <div className="frow"><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Badge team={f.home} />{h}</span><FormStrip form={f.formHome} /></div>
-            <div className="frow"><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Badge team={f.away} />{a}</span><FormStrip form={f.formAway} /></div>
+            <div className="frow"><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Badge team={f.home} />{h}</span>{f.formHome ? <FormStrip form={f.formHome} /> : <span className="muted">No games yet</span>}</div>
+            <div className="frow"><span style={{ display: "flex", gap: 10, alignItems: "center" }}><Badge team={f.away} />{a}</span>{f.formAway ? <FormStrip form={f.formAway} /> : <span className="muted">No games yet</span>}</div>
           </div>
         </div>
       </div>

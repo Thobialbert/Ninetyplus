@@ -5,7 +5,7 @@ import { NewsCard } from "./NewsCard";
 
 const CATS: ("All" | ArticleCategory)[] = ["All", "Preview", "Analysis", "Results", "Guide"];
 
-export function NewsBoard({ articles }: { articles: Article[] }) {
+export function NewsBoard({ articles, now }: { articles: Article[]; now: string }) {
   const [cat, setCat] = useState<(typeof CATS)[number]>("All");
   return (
     <>
@@ -15,7 +15,7 @@ export function NewsBoard({ articles }: { articles: Article[] }) {
         ))}
       </div>
       <div className="news-list" style={{ marginBottom: 56 }}>
-        {articles.filter((a) => cat === "All" || a.category === cat).map((a) => <NewsCard key={a.slug} a={a} />)}
+        {articles.filter((a) => cat === "All" || a.category === cat).map((a) => <NewsCard key={a.slug} a={a} now={now} />)}
       </div>
     </>
   );

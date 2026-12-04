@@ -1,12 +1,4 @@
-import type { League, LeagueId, Team } from "@/lib/types";
-
-export const leagues: Record<LeagueId, League> = {
-  pl: { id: "pl", name: "Premier League", country: "England" },
-  ll: { id: "ll", name: "La Liga", country: "Spain" },
-  sa: { id: "sa", name: "Serie A", country: "Italy" },
-  bl: { id: "bl", name: "Bundesliga", country: "Germany" },
-  np: { id: "np", name: "NPFL", country: "Nigeria" },
-};
+import type { Team } from "@/lib/types";
 
 const t = (id: string, name: string, code: string, bg: string, fg: string): Team => ({ id, name, code, bg, fg });
 

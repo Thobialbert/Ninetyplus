@@ -3,7 +3,7 @@ import type { Prediction } from "@/lib/types";
 import { Badge } from "./Badge";
 import { ProbabilityBar } from "./ProbabilityBar";
 import { edgePts, pct, whenLabel } from "@/lib/format";
-import { leagues, teams } from "@/mocks/teams";
+import { leagues } from "@/config/leagues";
 
 export type CardMode = "1x2" | "goals" | "btts";
 
@@ -18,7 +18,7 @@ function Split({ a, b, labels }: { a: number; b: number; labels: [string, string
 
 export function MatchCard({ p, mode = "1x2" }: { p: Prediction; mode?: CardMode }) {
   const f = p.fixture;
-  const home = teams[f.home].name, away = teams[f.away].name;
+  const home = f.home.name, away = f.away.name;
   return (
     <Link className="mc panel" href={`/match/${f.id}`}>
       <div className="mc-top"><span>{leagues[f.league].name}</span><span className="num">{whenLabel(f.kickoff)}</span></div>
@@ -30,7 +30,7 @@ export function MatchCard({ p, mode = "1x2" }: { p: Prediction; mode?: CardMode 
       <div className="mc-foot">
         <span>Pick: <b>{p.pick.label}</b> <span className="muted num">{pct(p.pick.p)}</span></span>
         <span style={{ display: "flex", gap: 6 }}>
-          {p.value[0] && <span className="tag v">Value {edgePts(p.value[0].edge)}</span>}
+          {p.value[0] && <span className="tag v">Value {edgePts(p.value[0].edge ?? 0)}</span>}
           <span className="tag c">{f.confidence}</span>
         </span>
       </div>

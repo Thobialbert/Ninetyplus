@@ -1,10 +1,9 @@
 import type { Prediction } from "@/lib/types";
-import { teams } from "@/mocks/teams";
 
 export function ScoreHeatmap({ p }: { p: Prediction }) {
   const max = p.topScores[0].p;
   const n = [0, 1, 2, 3, 4, 5];
-  const h = teams[p.fixture.home].name, a = teams[p.fixture.away].name;
+  const h = p.fixture.home.name, a = p.fixture.away.name;
   return (
     <div className="hm">
       <div className="lab" />

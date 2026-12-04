@@ -45,9 +45,15 @@ npm run lint    # code checks
 2. Netlify reads `netlify.toml`, so the build settings fill themselves in. Click **Deploy**.
 3. Your site gets a free `*.netlify.app` address. Every `git push` to `main` updates it automatically.
 
-## Keys (Phase 2)
+## Connect real football data (API-Football)
 
-Copy `.env.example` to `.env.local` and fill in your Supabase and API-Football keys. In Netlify, add the same keys under **Site configuration → Environment variables**. Never commit `.env.local`.
+1. Get your key at dashboard.api-football.com → **Account → My Access**.
+2. Open `.env.local` in the project folder (create it from `.env.example` if it's missing) and paste the key after `API_FOOTBALL_KEY=`. Save.
+3. Check it: `npm run check-api`. You should see "Key works" and the five league names.
+4. Restart the site: stop `npm run dev` with Ctrl + C, then run it again.
+5. In Netlify: **Project configuration → Environment variables → Add a variable**. Add `API_FOOTBALL_KEY` with your key and `LIVE_REFRESH_SECONDS` with `1800`. Then **Deploys → Trigger deploy**.
+
+Never commit `.env.local` or paste your key anywhere public. It's already in `.gitignore`.
 
 ## How the code is organised
 

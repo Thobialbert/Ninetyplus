@@ -6,31 +6,41 @@ import { MatchCard } from "@/components/MatchCard";
 import { NewsCard } from "@/components/NewsCard";
 import { LiveRail } from "@/components/live/LiveRail";
 import { ProfitChart } from "@/components/charts";
-import { getArticles, getLiveMatches, getPredictions, getTrackRecord, getValueBets, leagues, teams } from "@/lib/data";
+import { getArticles, getLiveMatches, getPredictions, getSource, getTrackRecord, getValueBets, leagues, now } from "@/lib/data";
 import { edgePts, pct, units, whenLabel } from "@/lib/format";
 
+export const revalidate = 600;
+
 export default async function Home() {
-  const [preds, values, live, articles, record] = await Promise.all([
-    getPredictions(), getValueBets(), getLiveMatches(), getArticles(), getTrackRecord(),
+  const [preds, values, live, articles, record, source, nowIso] = await Promise.all([
+    getPredictions(), getValueBets(), getLiveMatches(), getArticles(), getTrackRecord(), getSource(), now(),
   ]);
-  const feat = preds.find((p) => p.fixture.id === "ars-liv") ?? preds[0];
-  const f = feat.fixture;
+  const order = ["pl", "ll", "sa", "bl", "np"];
+  const feat = [...preds].sort((a, b) => order.indexOf(a.fixture.league) - order.indexOf(b.fixture.league) || b.value.length - a.value.length)[0];
   const strongest = [...preds].sort((a, b) => b.pick.p - a.pick.p).slice(0, 5);
-  const nm = (id: string) => teams[id].name;
+  const liveItems = live.filter((m) => m.status === "LIVE" || m.status === "HT" || m.status === "FT");
 
   return (
     <>
       <StadiumScene />
       <div className="wrap">
+        {!feat ? (
+          <div className="hero"><div className="panel feat" style={{ gridColumn: "1 / -1" }}>
+            <h2>No fixtures in the next few days</h2>
+            <p className="muted">There are no matches in our leagues right now, often because of an international break. New predictions appear as soon as fixtures are scheduled.</p>
+            <p><Link className="btn" href="/live">See recent results</Link></p>
+          </div></div>
+        ) : (
         <div className="hero">
           <div className="panel feat">
+            {(() => { const f = feat.fixture; return (<>
             <div className="feat-top"><span>Featured match, {leagues[f.league].name}</span><span className="live num">{whenLabel(f.kickoff)} UK time</span></div>
             <div className="bug">
-              <div className="tm"><Badge team={f.home} size="lg" /><h3>{nm(f.home)}</h3></div>
+              <div className="tm"><Badge team={f.home} size="lg" /><h3>{f.home.name}</h3></div>
               <div className="xg"><b className="num">{feat.topScores[0].home}–{feat.topScores[0].away}</b><span>Most likely score</span></div>
-              <div className="tm r"><Badge team={f.away} size="lg" /><h3>{nm(f.away)}</h3></div>
+              <div className="tm r"><Badge team={f.away} size="lg" /><h3>{f.away.name}</h3></div>
             </div>
-            <ProbabilityBar probs={feat.probs} home={nm(f.home)} away={nm(f.away)} size="big" />
+            <ProbabilityBar probs={feat.probs} home={f.home.name} away={f.away.name} size="big" />
             <div className="stats">
               <div><span>Expected goals</span><b className="num">{f.xgHome.toFixed(1)} – {f.xgAway.toFixed(1)}</b></div>
               <div><span>Over 2.5 goals</span><b className="num">{pct(feat.over25)}</b></div>
@@ -38,24 +48,27 @@ export default async function Home() {
               <div><span>Confidence</span><b>{f.confidence}</b></div>
             </div>
             <div className="feat-foot">
-              <span>Our pick: <b>{feat.pick.label}</b> {feat.value[0] && <span className="tag v">Value {edgePts(feat.value[0].edge)}</span>}</span>
+              <span>Our pick: <b>{feat.pick.label}</b> {feat.value[0] && <span className="tag v">Value {edgePts(feat.value[0].edge ?? 0)}</span>}</span>
               <Link className="btn" href={`/match/${f.id}`}>Full analysis</Link>
             </div>
+            </>); })()}
           </div>
           <div className="panel picks">
             <h2>Strongest picks</h2>
             {strongest.map((p) => (
               <Link key={p.fixture.id} className="pk" href={`/match/${p.fixture.id}`}>
                 <Badge team={p.pick.key === "away" ? p.fixture.away : p.fixture.home} />
-                <span><b>{p.pick.label}</b><small>{nm(p.fixture.home)} v {nm(p.fixture.away)}</small></span>
+                <span><b>{p.pick.label}</b><small>{p.fixture.home.name} v {p.fixture.away.name}</small></span>
                 <span className="pct num">{pct(p.pick.p)}</span>
               </Link>
             ))}
           </div>
         </div>
-        <p className="sample">Sample fixtures, odds, scores, news and results shown for design preview. Live data connects in Phase 2.</p>
+        )}
+        {source === "sample" && <p className="sample">Sample fixtures, odds, scores and news shown. Add your API-Football key to switch to real data.</p>}
       </div>
 
+      {liveItems.length > 0 && (
       <section className="band wrap" style={{ paddingBottom: 0 }}>
         <div className="band-head">
           <div><h2><span className="ldot" />Live now and latest results</h2><p>In-play win chances update with every goal.</p></div>
@@ -63,7 +76,9 @@ export default async function Home() {
         </div>
         <LiveRail initial={live} />
       </section>
+      )}
 
+      {values.length > 0 && (
       <section className="band wrap">
         <div className="band-head">
           <div><h2>Where the model beats the bookmaker</h2><p>Our probability is at least 5 points higher than the price implies, after the bookmaker&apos;s margin is removed.</p></div>
@@ -72,33 +87,36 @@ export default async function Home() {
         <div className="rail">
           {values.map(({ prediction: p, market: v }) => (
             <Link key={p.fixture.id + v.key} className="vc panel" href={`/match/${p.fixture.id}`}>
-              <div className="mc-top"><span>{nm(p.fixture.home)} v {nm(p.fixture.away)}</span><span className="tag v">{edgePts(v.edge)}</span></div>
+              <div className="mc-top"><span>{p.fixture.home.name} v {p.fixture.away.name}</span><span className="tag v">{edgePts(v.edge ?? 0)}</span></div>
               <div className="mk">{v.label}</div>
               <div className="cmp">
                 <span>Model</span><i style={{ background: "var(--acc)", width: `${v.p * 100}%` }} /><b className="num">{pct(v.p)}</b>
-                <span>Bookie</span><i style={{ background: "var(--dr)", width: `${v.implied * 100}%` }} /><b className="num">{pct(v.implied)}</b>
+                <span>Bookie</span><i style={{ background: "var(--dr)", width: `${(v.implied ?? 0) * 100}%` }} /><b className="num">{pct(v.implied ?? 0)}</b>
               </div>
-              <span className="muted num" style={{ fontSize: 14 }}>Best odds {v.odds.toFixed(2)}</span>
+              <span className="muted num" style={{ fontSize: 14 }}>Best odds {(v.odds ?? 0).toFixed(2)}</span>
             </Link>
           ))}
         </div>
       </section>
+      )}
 
+      {preds.length > 0 && (
       <section className="band wrap" style={{ paddingTop: 0 }}>
         <div className="band-head">
-          <div><h2>This weekend&apos;s predictions</h2><p>Every match, every probability. Tap a match for the full model breakdown.</p></div>
+          <div><h2>Upcoming predictions</h2><p>Every match, every probability. Tap a match for the full model breakdown.</p></div>
           <div className="legend"><span style={{ ["--c" as string]: "var(--hm)" }}>Home</span><span style={{ ["--c" as string]: "var(--dr)" }}>Draw</span><span style={{ ["--c" as string]: "var(--aw)" }}>Away</span></div>
         </div>
         <div className="grid-cards">{preds.slice(0, 6).map((p) => <MatchCard key={p.fixture.id} p={p} />)}</div>
         <p style={{ marginTop: 20 }}><Link className="btn ghost" href="/predictions">Filter by league and market</Link></p>
       </section>
+      )}
 
       <section className="band wrap" style={{ paddingTop: 0 }}>
         <div className="band-head">
           <div><h2>Latest football news</h2><p>Previews, analysis and results, written from the numbers.</p></div>
           <Link className="btn ghost" href="/news">All news</Link>
         </div>
-        <div className="news-grid">{articles.slice(0, 5).map((a, i) => <NewsCard key={a.slug} a={a} lead={i === 0} summary={i === 0} />)}</div>
+        <div className="news-grid">{articles.slice(0, 5).map((a, i) => <NewsCard key={a.slug} a={a} now={nowIso} lead={i === 0} summary={i === 0} />)}</div>
       </section>
 
       <section className="trust band">

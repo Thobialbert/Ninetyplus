@@ -211,3 +211,13 @@ Light mode is optional for later. Ship dark first.
 - Before you start a phase, propose a short plan and list the files you'll touch.
 - When a decision in this file changes, update the file in the same PR.
 - If something is unclear (league choice, a design call), ask. Don't guess.
+
+## 11. Real data (Phase 2 — API-Football)
+
+- Set `API_FOOTBALL_KEY` (and optionally `LIVE_REFRESH_SECONDS`) in `.env.local` locally and in Netlify environment variables.
+- No key, or the API fails → the site falls back to `src/mocks` automatically and shows a "sample data" note. It never shows a broken page.
+- `src/lib/api-football.ts`: the only place that calls the API. Server only. Every call is wrapped in `unstable_cache`; thrown errors are not cached.
+- `src/lib/live-data.ts`: turns API responses into `Fixture` and `LiveMatch`. Model inputs come from the league table (home/away goals for/against) via `src/lib/model/ratings.ts`.
+- League ids and season start months live in `src/config/leagues.ts`. Check them with `npm run check-api`.
+- Request budget on the free plan (100/day): fixtures by date for 5 days (today refreshes every `LIVE_REFRESH_SECONDS`, default 1800), standings once per league every 12h, odds (Bet365, bookmaker 8) 1–3 pages per league every 12h. Do not add API calls per fixture (events, lineups, statistics) without moving to a paid plan.
+- Not yet real: track record (`/accuracy`) and goal timelines. Track record needs Supabase to store picks before kick-off (Phase 3).

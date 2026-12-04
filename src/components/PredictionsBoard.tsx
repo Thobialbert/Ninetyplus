@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Prediction } from "@/lib/types";
 import { MatchCard, type CardMode } from "./MatchCard";
 import { dayKey, dayLabel } from "@/lib/format";
-import { leagues } from "@/mocks/teams";
+import { leagues } from "@/config/leagues";
 
 function Chips<T extends string>({ value, set, opts, label }: { value: T; set: (v: T) => void; opts: [T, string][]; label: string }) {
   return (

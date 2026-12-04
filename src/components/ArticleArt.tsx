@@ -1,10 +1,9 @@
 import type { Article } from "@/lib/types";
-import { teams } from "@/mocks/teams";
 
 /** Generated cover art for articles: club colours, pitch lines and the story's key number. */
 export function ArticleArt({ a, className }: { a: Article; className?: string }) {
-  const c1 = a.home ? teams[a.home].bg : "#0f5c33";
-  const c2 = a.away ? teams[a.away].bg : "#12693b";
+  const c1 = a.home?.bg ?? "#0f5c33";
+  const c2 = a.away?.bg ?? "#12693b";
   return (
     <svg className={className} viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <rect width="600" height="300" fill={c1} />
