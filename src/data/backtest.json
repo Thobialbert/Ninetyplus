@@ -1,0 +1,241 @@
+{
+  "generatedAt": "2026-12-04T16:35:25.028Z",
+  "model": "Dixon-Coles v2",
+  "xi": 0.0019,
+  "from": "2024-08-15T18:00:00.000Z",
+  "to": "2026-12-03T20:00:00.000Z",
+  "matches": 3226,
+  "hitRate": 0.5257,
+  "logLoss": {
+    "model": 0.9861,
+    "market": 0.9661
+  },
+  "calibration": [
+    {
+      "predicted": 0.212,
+      "actual": 0.222,
+      "n": 2523
+    },
+    {
+      "predicted": 0.29,
+      "actual": 0.281,
+      "n": 3078
+    },
+    {
+      "predicted": 0.399,
+      "actual": 0.405,
+      "n": 1300
+    },
+    {
+      "predicted": 0.496,
+      "actual": 0.474,
+      "n": 947
+    },
+    {
+      "predicted": 0.597,
+      "actual": 0.63,
+      "n": 663
+    },
+    {
+      "predicted": 0.693,
+      "actual": 0.702,
+      "n": 299
+    },
+    {
+      "predicted": 0.788,
+      "actual": 0.863,
+      "n": 139
+    }
+  ],
+  "mainPick": {
+    "bets": 3226,
+    "won": 1696,
+    "profit": -132.04,
+    "roi": -0.0409
+  },
+  "valueBets": {
+    "bets": 1192,
+    "won": 400,
+    "profit": -160.86,
+    "roi": -0.1349,
+    "avgOdds": 3.06,
+    "clv": -0.0575
+  },
+  "monthly": [
+    {
+      "month": "2024-08",
+      "profit": -8.59,
+      "cumulative": -8.59
+    },
+    {
+      "month": "2024-09",
+      "profit": -7.32,
+      "cumulative": -15.91
+    },
+    {
+      "month": "2024-10",
+      "profit": -4.14,
+      "cumulative": -20.05
+    },
+    {
+      "month": "2024-11",
+      "profit": -4.32,
+      "cumulative": -24.37
+    },
+    {
+      "month": "2024-12",
+      "profit": -23.48,
+      "cumulative": -47.85
+    },
+    {
+      "month": "2025-01",
+      "profit": -12.7,
+      "cumulative": -60.55
+    },
+    {
+      "month": "2025-02",
+      "profit": -3.62,
+      "cumulative": -64.17
+    },
+    {
+      "month": "2025-03",
+      "profit": 4.66,
+      "cumulative": -59.51
+    },
+    {
+      "month": "2025-04",
+      "profit": -8.03,
+      "cumulative": -67.54
+    },
+    {
+      "month": "2025-05",
+      "profit": -11.1,
+      "cumulative": -78.64
+    },
+    {
+      "month": "2025-08",
+      "profit": -2.1,
+      "cumulative": -80.74
+    },
+    {
+      "month": "2025-09",
+      "profit": -5.25,
+      "cumulative": -85.99
+    },
+    {
+      "month": "2025-10",
+      "profit": 8.46,
+      "cumulative": -77.53
+    },
+    {
+      "month": "2025-11",
+      "profit": -12.47,
+      "cumulative": -90
+    },
+    {
+      "month": "2025-12",
+      "profit": -13.09,
+      "cumulative": -103.09
+    },
+    {
+      "month": "2026-01",
+      "profit": -25.85,
+      "cumulative": -128.94
+    },
+    {
+      "month": "2026-02",
+      "profit": -23.47,
+      "cumulative": -152.41
+    },
+    {
+      "month": "2026-03",
+      "profit": -7.78,
+      "cumulative": -160.19
+    },
+    {
+      "month": "2026-04",
+      "profit": 0.74,
+      "cumulative": -159.45
+    },
+    {
+      "month": "2026-05",
+      "profit": -3.55,
+      "cumulative": -163
+    },
+    {
+      "month": "2026-08",
+      "profit": 2.78,
+      "cumulative": -160.22
+    },
+    {
+      "month": "2026-09",
+      "profit": 4.38,
+      "cumulative": -155.84
+    },
+    {
+      "month": "2026-10",
+      "profit": -5.55,
+      "cumulative": -161.39
+    },
+    {
+      "month": "2026-11",
+      "profit": 0.78,
+      "cumulative": -160.61
+    },
+    {
+      "month": "2026-12",
+      "profit": -0.25,
+      "cumulative": -160.86
+    }
+  ],
+  "byLeague": [
+    {
+      "league": "Premier League",
+      "matches": 855,
+      "hitRate": 0.5053,
+      "modelLogLoss": 1.0034,
+      "marketLogLoss": 0.9949,
+      "valueBets": 330,
+      "won": 112,
+      "profit": -14.76,
+      "roi": -0.0447,
+      "clv": -0.0512
+    },
+    {
+      "league": "La Liga",
+      "matches": 854,
+      "hitRate": 0.5293,
+      "modelLogLoss": 0.9759,
+      "marketLogLoss": 0.9518,
+      "valueBets": 305,
+      "won": 99,
+      "profit": -60.2,
+      "roi": -0.1974,
+      "clv": -0.058
+    },
+    {
+      "league": "Serie A",
+      "matches": 847,
+      "hitRate": 0.5466,
+      "modelLogLoss": 0.9683,
+      "marketLogLoss": 0.9482,
+      "valueBets": 323,
+      "won": 115,
+      "profit": -30.06,
+      "roi": -0.0931,
+      "clv": -0.0614
+    },
+    {
+      "league": "Bundesliga",
+      "matches": 670,
+      "hitRate": 0.5209,
+      "modelLogLoss": 0.9997,
+      "marketLogLoss": 0.97,
+      "valueBets": 234,
+      "won": 74,
+      "profit": -55.84,
+      "roi": -0.2386,
+      "clv": -0.0604
+    }
+  ]
+}

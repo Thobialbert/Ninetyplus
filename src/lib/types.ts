@@ -29,6 +29,12 @@ export interface Fixture {
   xgAway: number;
   /** bookmaker prices; missing when no bookmaker has priced the game yet */
   odds?: Partial<{ home: number; draw: number; away: number; over25: number; btts: number }>;
+  /** Dixon-Coles low-score correction (0 = plain Poisson) */
+  rho?: number;
+  /** which bookmaker the odds come from, e.g. "Pinnacle" */
+  oddsSource?: string;
+  /** which model produced xgHome/xgAway */
+  modelName?: string;
   confidence: Confidence;
   /** last five results, oldest first, e.g. "WWDLW" */
   formHome: string;

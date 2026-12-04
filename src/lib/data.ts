@@ -14,6 +14,8 @@ import { loadLiveData } from "@/lib/live-data";
 import { predict } from "@/lib/model";
 import { buildArticles } from "@/lib/news";
 import type { DataSource, Fixture, LiveMatch, Prediction } from "@/lib/types";
+import type { BacktestResult } from "@/lib/backtest";
+import backtestJson from "@/data/backtest.json";
 
 export { leagues };
 
@@ -69,7 +71,13 @@ export async function getArticle(slug: string) {
   return (await getArticles()).find((a) => a.slug === slug);
 }
 
-/** Track record stays sample data until Phase 3 stores and settles our own picks in Supabase. */
+/** Real backtest results, written by `npm run backtest`. Null until it has been run. */
+export async function getBacktest(): Promise<BacktestResult | null> {
+  const b = backtestJson as unknown as Partial<BacktestResult>;
+  return b.generatedAt && b.matches ? (b as BacktestResult) : null;
+}
+
+/** Sample track record, shown only until `npm run backtest` has been run. */
 export async function getTrackRecord() {
   const picks = weeks.reduce((s, w) => s + w.picks, 0);
   const won = weeks.reduce((s, w) => s + w.won, 0);

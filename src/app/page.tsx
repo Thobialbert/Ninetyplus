@@ -6,14 +6,14 @@ import { MatchCard } from "@/components/MatchCard";
 import { NewsCard } from "@/components/NewsCard";
 import { LiveRail } from "@/components/live/LiveRail";
 import { ProfitChart } from "@/components/charts";
-import { getArticles, getLiveMatches, getPredictions, getSource, getTrackRecord, getValueBets, leagues, now } from "@/lib/data";
+import { getArticles, getBacktest, getLiveMatches, getPredictions, getSource, getTrackRecord, getValueBets, leagues, now } from "@/lib/data";
 import { edgePts, pct, units, whenLabel } from "@/lib/format";
 
 export const revalidate = 600;
 
 export default async function Home() {
-  const [preds, values, live, articles, record, source, nowIso] = await Promise.all([
-    getPredictions(), getValueBets(), getLiveMatches(), getArticles(), getTrackRecord(), getSource(), now(),
+  const [preds, values, live, articles, record, source, nowIso, bt] = await Promise.all([
+    getPredictions(), getValueBets(), getLiveMatches(), getArticles(), getTrackRecord(), getSource(), now(), getBacktest(),
   ]);
   const order = ["pl", "ll", "sa", "bl", "np"];
   const feat = [...preds].sort((a, b) => order.indexOf(a.fixture.league) - order.indexOf(b.fixture.league) || b.value.length - a.value.length)[0];
@@ -123,15 +123,20 @@ export default async function Home() {
         <div className="wrap">
           <div>
             <h2>We publish every result. Even the bad weeks.</h2>
-            <div className="big-fig num">{pct(record.hitRate)}</div>
-            <p>Hit rate on our main pick over the last 12 weeks, from <span className="num">{record.picks}</span> settled predictions. Profit is measured at level £1 stakes.</p>
+            <div className="big-fig num">{pct(bt ? bt.hitRate : record.hitRate)}</div>
+            {bt
+              ? <p>Hit rate on the model&apos;s main pick across <span className="num">{bt.matches.toLocaleString("en-GB")}</span> backtested matches. Value bets: <span className="num">{bt.valueBets.bets}</span> bets, ROI <span className="num">{(bt.valueBets.roi * 100).toFixed(1)}%</span> at level £1 stakes.</p>
+              : <p>Hit rate on our main pick over the last 12 weeks, from <span className="num">{record.picks}</span> settled predictions (sample). Profit is measured at level £1 stakes.</p>}
             <Link className="btn" href="/accuracy">See the full record</Link>
           </div>
           <div className="panel" style={{ padding: 18 }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-              <b>Profit, level stakes</b><span className="muted num">{units(record.profit)}, ROI {(record.roi * 100).toFixed(1)}%</span>
+              <b>{bt ? "Value bets, cumulative profit" : "Profit, level stakes"}</b>
+              <span className="muted num">{bt ? `${units(bt.valueBets.profit)}, ROI ${(bt.valueBets.roi * 100).toFixed(1)}%` : `${units(record.profit)}, ROI ${(record.roi * 100).toFixed(1)}%`}</span>
             </div>
-            <ProfitChart points={record.cumulative} label="Cumulative profit over 12 weeks" />
+            <ProfitChart
+              points={bt ? bt.monthly.map((m) => ({ week: new Date(`${m.month}-01T00:00:00Z`).toLocaleDateString("en-GB", { month: "short", year: "2-digit", timeZone: "UTC" }), value: m.cumulative })) : record.cumulative}
+              label="Cumulative profit" />
           </div>
         </div>
       </section>

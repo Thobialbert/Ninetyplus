@@ -1,4 +1,5 @@
 import type { Probs } from "@/lib/types";
+import { tau } from "./dixon-coles";
 
 /** Probability of exactly k goals when the expected number is lambda. */
 export function poissonPmf(k: number, lambda: number): number {
@@ -7,13 +8,24 @@ export function poissonPmf(k: number, lambda: number): number {
   return p;
 }
 
-/** matrix[i][j] = P(home scores i, away scores j), independent Poisson. */
-export function scoreMatrix(lambdaHome: number, lambdaAway: number, maxGoals = 8): number[][] {
+/**
+ * matrix[i][j] = P(home scores i, away scores j).
+ * Independent Poisson, with the optional Dixon-Coles low-score correction (rho ≠ 0).
+ * Always normalised to sum to 1.
+ */
+export function scoreMatrix(lambdaHome: number, lambdaAway: number, maxGoals = 8, rho = 0): number[][] {
   const m: number[][] = [];
+  let total = 0;
   for (let i = 0; i <= maxGoals; i++) {
     m[i] = [];
-    for (let j = 0; j <= maxGoals; j++) m[i][j] = poissonPmf(i, lambdaHome) * poissonPmf(j, lambdaAway);
+    for (let j = 0; j <= maxGoals; j++) {
+      let p = poissonPmf(i, lambdaHome) * poissonPmf(j, lambdaAway);
+      if (rho !== 0) p *= Math.max(0, tau(i, j, lambdaHome, lambdaAway, rho));
+      m[i][j] = p;
+      total += p;
+    }
   }
+  for (const row of m) for (let j = 0; j < row.length; j++) row[j] /= total;
   return m;
 }
 
@@ -28,8 +40,9 @@ export function outcomeProbs(
   baseHome = 0,
   baseAway = 0,
   maxGoals = 8,
+  rho = 0,
 ): Probs {
-  const m = scoreMatrix(lambdaHome, lambdaAway, maxGoals);
+  const m = scoreMatrix(lambdaHome, lambdaAway, maxGoals, baseHome === 0 && baseAway === 0 ? rho : 0);
   let h = 0, d = 0, a = 0;
   for (let i = 0; i <= maxGoals; i++)
     for (let j = 0; j <= maxGoals; j++) {
@@ -47,6 +60,13 @@ export function overProb(matrix: number[][], line = 2.5): number {
   let under = 0;
   matrix.forEach((row, i) => row.forEach((p, j) => { if (i + j < line) under += p; }));
   return 1 - under;
+}
+
+/** P(both teams score) from a score matrix */
+export function bttsFromMatrix(matrix: number[][]): number {
+  let none = 0;
+  matrix.forEach((row, i) => row.forEach((p, j) => { if (i === 0 || j === 0) none += p; }));
+  return 1 - none;
 }
 
 /** P(both teams score), assuming independence */

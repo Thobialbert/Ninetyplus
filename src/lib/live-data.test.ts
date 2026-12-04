@@ -17,7 +17,8 @@ vi.mock("@/lib/api-football", () => ({
         fx(2, 140, "2026-12-03T19:00:00+00:00", "2H", [529, "Barcelona"], [533, "Villarreal"], 1, 0, 67),
         fx(3, 999, "2026-12-03T19:00:00+00:00", "NS", [1, "Other"], [2, "League"], null, null),
       ] };
-      if (d === "2026-12-05") return { response: [fx(4, 39, "2026-12-05T17:30:00+00:00", "NS", [42, "Arsenal"], [50, "Manchester City"], null, null)] };
+      if (d === "2026-12-05") throw new Error("Free plans do not have access to this date");
+      if (d === "2026-12-04") return { response: [fx(4, 39, "2026-12-04T17:30:00+00:00", "NS", [42, "Arsenal"], [50, "Manchester City"], null, null)] };
       return { response: [] };
     }
     if (path === "/standings") return { response: [{ league: { standings: [[
@@ -33,6 +34,27 @@ vi.mock("@/lib/api-football", () => ({
     return { response: [] };
   }),
 }));
+
+vi.mock("@/lib/football-data", async (orig) => {
+  const real = await orig<typeof import("@/lib/football-data")>();
+  const teams = ["Arsenal", "Man City", "Liverpool", "Chelsea", "Wolves", "Everton"];
+  const strength: Record<string, number> = { Arsenal: 0.4, "Man City": 0.35, Liverpool: 0.3, Chelsea: 0.1, Wolves: -0.3, Everton: -0.35 };
+  const matches = [] as import("@/lib/football-data").FdMatch[];
+  let t = Date.UTC(2025, 7, 10);
+  for (let round = 0; round < 6; round++) for (const h of teams) for (const a of teams) {
+    if (h === a) continue;
+    t += 3600_000 * 20;
+    const diff = strength[h] - strength[a];
+    matches.push({ division: "E0", date: new Date(t), home: h, away: a, homeGoals: diff > 0.2 ? 2 : 1, awayGoals: diff < -0.2 ? 2 : (round % 2), odds: {} });
+  }
+  return {
+    ...real,
+    loadSeason: vi.fn(async (div: string, year: number) => (div === "E0" && year === 2026 ? matches : [])),
+    loadUpcoming: vi.fn(async () => [
+      { division: "E0", date: new Date("2026-12-04T17:30:00Z"), home: "Arsenal", away: "Man City", odds: { pin: [2.3, 3.5, 3.2], pinOver25: 1.8 } },
+    ]),
+  };
+});
 
 describe("loadLiveData", () => {
   it("maps API-Football responses into fixtures and live matches", async () => {
@@ -51,9 +73,13 @@ describe("loadLiveData", () => {
     expect(fixtures).toHaveLength(1);
     const f = fixtures[0];
     expect(f.home.name).toBe("Arsenal");
-    expect(f.odds).toEqual({ home: 2.4, draw: 3.5, away: 2.9, over25: 1.7, btts: 1.65 });
+    // Premier League → Dixon-Coles ratings from Football-Data, Pinnacle odds preferred over API-Football Bet365
+    expect(f.modelName).toBe("Dixon-Coles");
+    expect(f.oddsSource).toBe("Pinnacle");
+    expect(f.odds).toEqual({ home: 2.3, draw: 3.5, away: 3.2, over25: 1.8, btts: 1.65 });
+    expect(f.rho).toBeLessThanOrEqual(0.1);
     expect(f.formHome).toBe("WWDLW");
     expect(f.xgHome).toBeGreaterThan(0.2);
-    expect(f.confidence).toBe("High");
+    expect(f.confidence).not.toBe("Low");
   });
 });

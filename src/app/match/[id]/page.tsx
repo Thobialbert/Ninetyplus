@@ -61,6 +61,7 @@ export default async function MatchPage({ params }: Props) {
         <div className="stack-col">
           <div className="panel scroll">
             <h3>Model vs bookmaker</h3>
+            {f.oddsSource && <p className="muted" style={{ margin: "-8px 0 10px", fontSize: 14 }}>Odds: {f.oddsSource}. Implied chances have the bookmaker&apos;s margin removed.</p>}
             <table>
               <thead><tr><th>Selection</th><th className="r">Model</th><th className="r">Odds</th><th className="r">Implied</th><th className="r">Edge</th></tr></thead>
               <tbody>
@@ -81,7 +82,7 @@ export default async function MatchPage({ params }: Props) {
             <h3>Why the model sees it this way</h3>
             <p className="why">{f.reasoning}</p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14 }}>
-              <span className="tag c">Confidence: {f.confidence}</span><span className="tag c">Model {MODEL_VERSION}</span>
+              <span className="tag c">Confidence: {f.confidence}</span><span className="tag c">Model: {f.modelName ?? MODEL_VERSION}</span>
             </div>
           </div>
         </div>

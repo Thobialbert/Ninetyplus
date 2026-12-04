@@ -18,13 +18,17 @@ function useSize() {
 export function ProfitChart({ points, label }: { points: { week: string; value: number }[]; label: string }) {
   const { ref, w: W, h: H } = useSize();
   const vals = points.map((p) => p.value);
-  const L = 36, R = 16, T = 18, B = 28;
-  const mn = Math.min(0, ...vals) - 1, mx = Math.max(...vals) + 1;
+  const span0 = Math.max(...vals, 0) - Math.min(...vals, 0) || 1;
+  const raw = span0 / 5, mag = 10 ** Math.floor(Math.log10(raw));
+  const tickStep = [1, 2, 5, 10].map((k) => k * mag).find((x) => x >= raw) ?? 10 * mag;
+  const mn = Math.floor(Math.min(0, ...vals) / tickStep) * tickStep;
+  const mx = Math.ceil(Math.max(0, ...vals) / tickStep) * tickStep + tickStep * 0.4;
+  const L = String(Math.round(mx)).length * 8 + 16, R = 28, T = 22, B = 28;
   const x = (i: number) => L + (i * (W - L - R)) / (points.length - 1);
   const y = (v: number) => T + ((mx - v) * (H - T - B)) / (mx - mn);
   const ticks: number[] = [];
-  for (let v = Math.ceil(mn / 4) * 4; v <= mx; v += 4) ticks.push(v);
-  const step = W < 520 ? 3 : 1;
+  for (let v = mn; v <= mx + 1e-9; v += tickStep) ticks.push(Math.round(v * 100) / 100);
+  const step = Math.max(1, Math.ceil(points.length / (W < 520 ? 4 : 9)));
   const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
   const last = points.length - 1;
   return (
@@ -61,10 +65,10 @@ export function ProfitChart({ points, label }: { points: { week: string; value: 
 
 export function CalibrationChart({ data }: { data: { predicted: number; actual: number; n: number }[] }) {
   const { ref, w: W, h: H } = useSize();
-  const L = 40, R = 16, T = 14, B = 30, lo = 0.25, hi = 0.85;
+  const L = 40, R = 16, T = 14, B = 30, lo = 0.15, hi = 0.85;
   const x = (v: number) => L + ((v - lo) / (hi - lo)) * (W - L - R);
   const y = (v: number) => T + ((hi - v) / (hi - lo)) * (H - T - B);
-  const ticks = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+  const ticks = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
   return (
     <div className="fig" style={{ minHeight: 300 }}>
       <svg ref={ref} role="img" aria-label="Calibration: predicted probability against how often it happened">
@@ -79,7 +83,7 @@ export function CalibrationChart({ data }: { data: { predicted: number; actual: 
             ))}
             <line x1={x(lo)} y1={y(lo)} x2={x(hi)} y2={y(hi)} stroke="#4a5a6c" strokeDasharray="5 5" />
             {data.map((d) => (
-              <circle key={d.predicted} cx={x(d.predicted)} cy={y(d.actual)} r={5 + Math.sqrt(d.n) * 0.9}
+              <circle key={d.predicted} cx={x(d.predicted)} cy={y(d.actual)} r={Math.min(18, 4 + Math.sqrt(d.n) * 0.5)}
                 fill="#22E07A" fillOpacity=".8" stroke="#0B0F14" strokeWidth="2">
                 <title>{`Predicted ${Math.round(d.predicted * 100)}%, happened ${Math.round(d.actual * 100)}% (${d.n} picks)`}</title>
               </circle>

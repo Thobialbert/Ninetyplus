@@ -1,14 +1,15 @@
 import type { Fixture, Market, Prediction } from "@/lib/types";
-import { bttsProb, outcomeProbs, overProb, scoreMatrix } from "./poisson";
+import { bttsFromMatrix, outcomeProbs, overProb, scoreMatrix } from "./poisson";
 import { impliedSingle, isValue, removeMargin } from "./value";
 
-export const MODEL_VERSION = "v1-poisson";
+export const MODEL_VERSION = "v2 Dixon-Coles";
 
 export function predict(f: Fixture): Prediction {
-  const matrix = scoreMatrix(f.xgHome, f.xgAway);
-  const probs = outcomeProbs(f.xgHome, f.xgAway);
+  const rho = f.rho ?? 0;
+  const matrix = scoreMatrix(f.xgHome, f.xgAway, 8, rho);
+  const probs = outcomeProbs(f.xgHome, f.xgAway, 0, 0, 8, rho);
   const over25 = overProb(matrix);
-  const btts = bttsProb(f.xgHome, f.xgAway);
+  const btts = bttsFromMatrix(matrix);
   const o = f.odds ?? {};
   const has1x2 = !!(o.home && o.draw && o.away);
   const [ih, id, ia] = has1x2 ? removeMargin([o.home!, o.draw!, o.away!]) : [null, null, null];

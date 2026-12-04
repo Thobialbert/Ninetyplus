@@ -221,3 +221,13 @@ Light mode is optional for later. Ship dark first.
 - League ids and season start months live in `src/config/leagues.ts`. Check them with `npm run check-api`.
 - Request budget on the free plan (100/day): fixtures by date for 5 days (today refreshes every `LIVE_REFRESH_SECONDS`, default 1800), standings once per league every 12h, odds (Bet365, bookmaker 8) 1–3 pages per league every 12h. Do not add API calls per fixture (events, lineups, statistics) without moving to a paid plan.
 - Not yet real: track record (`/accuracy`) and goal timelines. Track record needs Supabase to store picks before kick-off (Phase 3).
+
+## 12. Prediction model v2 (Dixon-Coles)
+
+- `src/lib/model/dixon-coles.ts`: time-weighted Dixon-Coles (attack, defence, home advantage, low-score correction rho), fitted by weighted maximum likelihood with a small prior. Unit tests recover known strengths from simulated leagues.
+- Training data: Football-Data.co.uk CSVs (current + previous season) for Premier League (E0), La Liga (SP1), Serie A (I1), Bundesliga (D1). Free, no API-Football requests. Fitted once per league every 12h and cached.
+- Odds for value: Football-Data `fixtures.csv`, Pinnacle first (sharpest), then market average, then Bet365. API-Football odds are only a fallback.
+- Team names are matched between API-Football and Football-Data in `src/lib/team-names.ts`. If a team shows "Low" confidence unexpectedly, add an alias there.
+- NPFL has no Football-Data file, so it still uses the league-table Poisson model.
+- `npm run backtest` (scripts/backtest.ts → src/lib/backtest.ts): walk-forward test on the last two seasons + current, refitting weekly with only past data. Tests three time-decay values and keeps the best. Writes `src/data/backtest.json`, which the Accuracy page and home page read, and the site uses its `xi`. Re-run it every few weeks and commit the JSON.
+- Judge the model by: log loss vs Pinnacle closing (the market benchmark), calibration, and closing line value (CLV) of value bets. ROI over a few hundred bets is noisy; CLV is the better signal. Never claim guaranteed profit anywhere on the site.
